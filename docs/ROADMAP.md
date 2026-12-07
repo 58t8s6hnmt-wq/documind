@@ -2,13 +2,26 @@
 
 每个里程碑都有明确的验收标准，完成一个就算一个，简历上可写的东西也随之增加。
 
-## M1 · 骨架跑通（1 周）
+## M1 · 骨架跑通（1 周）✅ 已完成
 
 - [x] 项目结构、配置中心、健康检查接口
-- [ ] SQLAlchemy 接入，User / KnowledgeBase / Document 三张表
-- [ ] JWT 登录注册
+- [x] SQLAlchemy 接入，User / KnowledgeBase / Document 三张表
+- [x] JWT 登录注册
 
 **验收**：`uvicorn` 起服务，`/api/health` 返回 ok，`/docs` 能调试接口。
+
+已完成接口：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/v1/auth/register` | 注册（用户名 / 邮箱唯一校验） |
+| POST | `/api/v1/auth/login` | 登录，返回 JWT |
+| GET | `/api/v1/auth/me` | 当前用户 |
+| POST | `/api/v1/knowledge-bases` | 创建知识库 |
+| GET | `/api/v1/knowledge-bases` | 分页列表（含文档数） |
+| GET | `/api/v1/knowledge-bases/{id}` | 详情 |
+| PATCH | `/api/v1/knowledge-bases/{id}` | 更新 |
+| DELETE | `/api/v1/knowledge-bases/{id}` | 删除（级联清理文档） |
 
 ## M2 · 文档解析与入库（2 周）
 
