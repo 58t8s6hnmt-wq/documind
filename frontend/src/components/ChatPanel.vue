@@ -481,3 +481,23 @@ async function send() {
   color: var(--text-dim);
   line-height: 1.6;
 }
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 14px 28px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.composer textarea {
+  flex: 1;
+  resize: none;
+  max-height: 160px;
+  min-height: 42px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  line-height: 1.5;
+}
+</style>
