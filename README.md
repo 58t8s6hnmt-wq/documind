@@ -4,7 +4,7 @@
 
 **技术栈**：`FastAPI` · `Vue 3` · `SQLite/PostgreSQL` · `ChromaDB` · `BM25` · `RAG`
 
-**当前进度**：M1、M2、M3 已完成 · 上传文档 → 解析切分 → 混合检索 → 带引用的流式问答全链路可用，正在做 M4（前端）
+**当前进度**：M1~M4 已完成 · 从浏览器完成上传文档 → 提问 → 看引用全流程，正在做 M5（评测与容器化）
 
 ---
 
@@ -24,6 +24,7 @@
 | 重排序 | 对 Top-N 召回结果做精排，取 Top-K 送进大模型；支持 none / lexical / llm 三种策略 | ✅ |
 | 引用溯源 | 回答中每个论断标注 `[1]` `[2]`，响应体返回结构化 sources | ✅ |
 | 流式输出 | SSE 逐段返回，先推引用列表再推正文增量 | ✅ |
+| 可视化界面 | Vue3 工作台：知识库侧栏、拖拽上传、流式对话、引用展开、耗时显示 | ✅ |
 | 效果评测 | 内置评测脚本，输出 Hit Rate、MRR，量化检索质量 | 待开发 |
 
 ## 已实现接口
@@ -71,7 +72,7 @@ flowchart LR
 
 | 层 | 选型 |
 | --- | --- |
-| 前端 | Vue 3 + Vite + Pinia + Element Plus |
+| 前端 | Vue 3 + Vite + Pinia + vue-router（手写深色主题） |
 | 后端 | FastAPI + SQLAlchemy 2.0（异步）+ Pydantic v2 |
 | 数据库 | SQLite（开发） / PostgreSQL（生产） |
 | 向量检索 | ChromaDB（开发） / pgvector（生产） |
@@ -105,6 +106,16 @@ uvicorn app.main:app --reload --port 8000
 ```
 
 Windows 下也可以直接运行根目录的 `start-backend.ps1`。
+
+前端（另开一个终端）：
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+打开 <http://127.0.0.1:5173>，用测试账号 `demo / Demo123456` 登录即可。开发期 Vite 已把 `/api` 代理到 `127.0.0.1:8000`，前端不用再配跨域。
 
 启动后访问 <http://127.0.0.1:8000/docs>，点右上角 **Authorize** 填入账号密码即可调试需要登录的接口。
 
@@ -141,7 +152,14 @@ documind/
 │       └── api/
 │           ├── deps.py       # 鉴权依赖
 │           └── v1/           # 路由：auth / knowledge_bases / documents / chat
-├── frontend/                 # Vue3 前端（待建）
+├── frontend/                 # Vue3 + Vite
+│   ├── src/
+│   │   ├── views/            # LoginView / WorkspaceView
+│   │   ├── components/       # ChatPanel（SSE 渲染）/ DocumentPanel（上传轮询）
+│   │   ├── api/index.js      # axios 封装 + 手写 SSE 解析
+│   │   ├── stores/auth.js    # Pinia 登录态
+│   │   └── router/
+│   └── vite.config.js        # /api 代理到后端
 ├── samples/                  # 本地测试素材（不提交）
 ├── docs/
 │   ├── ROADMAP.md            # 分阶段开发计划
@@ -151,7 +169,7 @@ documind/
 
 ## 开发路线图
 
-详见 [docs/ROADMAP.md](docs/ROADMAP.md)。M1、M2、M3 已完成，接下来：Vue3 前端 → 评测与容器化上线。
+详见 [docs/ROADMAP.md](docs/ROADMAP.md)。M1~M4 已完成，接下来：评测指标 → Docker 一键起 → 部署上线。
 
 ## License
 
