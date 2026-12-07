@@ -1,13 +1,24 @@
 """全局配置：所有可调参数集中在这里，通过 .env 覆盖。"""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# backend/app/core/config.py → backend/app → backend → 项目根
+_BACKEND_DIR = Path(__file__).resolve().parents[2]
+_PROJECT_ROOT = _BACKEND_DIR.parent
+
+# 同时支持根目录和 backend/ 下的 .env：
+# uvicorn 通常在 backend/ 里启动，而 .env.example 放在项目根，
+# 只写相对路径 ".env" 会找不到文件，导致 API key 静默为空。
+# 后面列出的路径优先级更高。
+ENV_FILES = (_PROJECT_ROOT / ".env", _BACKEND_DIR / ".env")
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=ENV_FILES,
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -46,8 +57,17 @@ class Settings(BaseSettings):
     # 检索参数
     CHUNK_SIZE: int = 500
     CHUNK_OVERLAP: int = 80
-    RETRIEVE_TOP_N: int = 20
-    RERANK_TOP_K: int = 8
+    RETRIEVE_TOP_N: int = 20      # 每路召回的候选数
+    RERANK_TOP_K: int = 8         # 精排后送进大模型的片段数
+    RRF_K: int = 60               # RRF 融合的平滑常数
+    MIN_SCORE: float = 0.12       # 精排分数低于此值判定为「资料里没有」
+
+    # 重排策略：none（只用 RRF） | lexical（词覆盖度，默认） | llm（调模型打分）
+    RERANK_MODE: str = "lexical"
+
+    # 大模型生成参数
+    LLM_MAX_TOKENS: int = 1024
+    LLM_TIMEOUT: int = 120
 
 
 @lru_cache

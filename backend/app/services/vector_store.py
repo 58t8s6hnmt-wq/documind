@@ -87,6 +87,33 @@ def count_chunks(kb_id: int) -> int:
     return collection.count()
 
 
+def all_chunks(kb_id: int) -> list[dict[str, Any]]:
+    """取出一个知识库的全部块，供 BM25 建索引使用。"""
+    try:
+        collection = get_client().get_collection(_collection_name(kb_id))
+    except Exception:
+        return []
+    if collection.count() == 0:
+        return []
+
+    result = collection.get(include=["documents", "metadatas"])
+    items: list[dict[str, Any]] = []
+    for doc_id, text, meta in zip(
+        result["ids"], result["documents"], result["metadatas"]
+    ):
+        items.append(
+            {
+                "id": doc_id,
+                "text": text,
+                "document_id": (meta or {}).get("document_id"),
+                "chunk_index": (meta or {}).get("chunk_index"),
+                "page": (meta or {}).get("page") or None,
+                "filename": (meta or {}).get("filename"),
+            }
+        )
+    return items
+
+
 def query(kb_id: int, vector: list[float], top_k: int) -> list[dict[str, Any]]:
     """向量检索，返回按相似度排序的块（M3 会在这里与 BM25 做融合）。"""
     try:
