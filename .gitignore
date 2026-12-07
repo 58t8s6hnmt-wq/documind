@@ -19,6 +19,11 @@ chroma_data/
 bm25_index/
 storage/
 
+# 本地测试素材与模型缓存
+samples/
+.cache/
+*.tmp
+
 # Node
 node_modules/
 dist/

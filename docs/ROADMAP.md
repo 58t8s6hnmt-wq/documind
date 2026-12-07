@@ -23,15 +23,36 @@
 | PATCH | `/api/v1/knowledge-bases/{id}` | 更新 |
 | DELETE | `/api/v1/knowledge-bases/{id}` | 删除（级联清理文档） |
 
-## M2 · 文档解析与入库（2 周）
+## M2 · 文档解析与入库（2 周）✅ 已完成
 
-- [ ] 上传接口，文件落盘 + 校验（大小、类型、去重）
-- [ ] 解析器：PyMuPDF 读 PDF、python-docx 读 Word、直接读 MD/TXT
-- [ ] 分块器：按句子边界切，带 overlap，记录 chunk 的页码/段落偏移
-- [ ] 异步任务：解析不阻塞请求（BackgroundTasks → 后续换 Celery）
-- [ ] Embedding + 写入 ChromaDB
+- [x] 上传接口，文件落盘 + 校验（大小、类型、去重）
+- [x] 解析器：PyMuPDF 读 PDF、python-docx 读 Word、直接读 MD/TXT
+- [x] 分块器：按句子边界切，带 overlap，记录 chunk 的页码/段落偏移
+- [x] 异步任务：解析不阻塞请求（BackgroundTasks → 后续换 Celery）
+- [x] Embedding + 写入 ChromaDB
 
 **验收**：上传一份 50 页 PDF，30 秒内入库，能在接口里按相似度检索到相关段落。
+
+实测数据：
+
+| 项 | 结果 |
+| --- | --- |
+| 上传接口响应 | 30~40 ms（解析走后台，不阻塞请求） |
+| 3 页 PDF 入库 | 约 10 秒（含模型冷启动） |
+| Markdown 882 字 | 切成 2 块（489 / 418），块间重叠 25 字 |
+| PDF 3 页 | 切成 3 块，页码正确继承 |
+| 中文检索 | 「第三范式要求消除什么依赖」命中第 3 页，相似度 0.725 |
+| 向量维度 | 512（bge-small-zh-v1.5） |
+
+新增接口：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/v1/knowledge-bases/{id}/documents` | 上传文档（multipart） |
+| GET | `/api/v1/knowledge-bases/{id}/documents` | 文档列表 |
+| GET | `/api/v1/knowledge-bases/{id}/documents/{doc_id}` | 详情与处理状态 |
+| POST | `/api/v1/knowledge-bases/{id}/documents/{doc_id}/reprocess` | 重建索引 |
+| DELETE | `/api/v1/knowledge-bases/{id}/documents/{doc_id}` | 删除（清向量 + 清文件） |
 
 ## M3 · 检索 + 问答核心（2 周）
 

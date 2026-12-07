@@ -4,7 +4,7 @@
 
 **技术栈**：`FastAPI` · `Vue 3` · `SQLite/PostgreSQL` · `ChromaDB` · `BM25` · `RAG`
 
-**当前进度**：M1 已完成 · 数据库与认证可用，正在做 M2（文档解析入库）
+**当前进度**：M1、M2 已完成 · 文档上传 → 解析切分 → 向量入库全链路可用，正在做 M3（混合检索与问答）
 
 ---
 
@@ -18,8 +18,8 @@
 | --- | --- | --- |
 | 账号体系 | 注册 / 登录 / JWT 鉴权 | ✅ |
 | 知识库管理 | 多库隔离、增删改查、文档计数 | ✅ |
-| 文档解析 | 支持 PDF / DOCX / Markdown / TXT，保留页码与段落位置 | 待开发 |
-| 智能切分 | 按语义边界分块 + 重叠窗口，避免上下文被切断 | 待开发 |
+| 文档解析 | 支持 PDF / DOCX / Markdown / TXT，保留页码与段落位置 | ✅ |
+| 智能切分 | 按语义边界分块 + 重叠窗口，避免上下文被切断 | ✅ |
 | 混合检索 | 向量检索（语义）+ BM25（关键词）双路召回，RRF 融合排序 | 待开发 |
 | 重排序 | 对 Top-N 召回结果做精排，取 Top-K 送进大模型 | 待开发 |
 | 引用溯源 | 回答中每个论断标注 `[1]` `[2]`，前端可点击跳回原文片段 | 待开发 |
@@ -38,7 +38,12 @@
 | GET | `/api/v1/knowledge-bases` | 分页列表（含文档数） |
 | GET | `/api/v1/knowledge-bases/{id}` | 详情 |
 | PATCH | `/api/v1/knowledge-bases/{id}` | 更新 |
-| DELETE | `/api/v1/knowledge-bases/{id}` | 删除（级联清理文档） |
+| DELETE | `/api/v1/knowledge-bases/{id}` | 删除（级联清理文档与索引） |
+| POST | `/api/v1/knowledge-bases/{id}/documents` | 上传文档（multipart） |
+| GET | `/api/v1/knowledge-bases/{id}/documents` | 文档列表 |
+| GET | `/api/v1/knowledge-bases/{id}/documents/{doc_id}` | 详情与处理状态 |
+| POST | `/api/v1/knowledge-bases/{id}/documents/{doc_id}/reprocess` | 重建索引 |
+| DELETE | `/api/v1/knowledge-bases/{id}/documents/{doc_id}` | 删除文档 |
 
 ## 架构
 
@@ -102,6 +107,8 @@ Windows 下也可以直接运行根目录的 `start-backend.ps1`。
 
 > 首次启动会自动建表（`create_all`）。开发阶段够用，进入生产再引入 Alembic 做迁移。
 
+> **首次上传文档时会下载嵌入模型**（bge-small-zh-v1.5，约 100 MB），从 HuggingFace 拉取。国内直连不通，代码里已默认走 `hf-mirror.com` 镜像；如需换源，设置环境变量 `HF_ENDPOINT`。
+
 ## 项目结构
 
 ```
@@ -117,10 +124,17 @@ documind/
 │       │   └── session.py    # 引擎与会话
 │       ├── models/           # User / KnowledgeBase / Document
 │       ├── schemas/          # 请求响应模型
+│       ├── services/
+│       │   ├── parser.py     # PDF / DOCX / MD / TXT 解析
+│       │   ├── chunker.py    # 语义切分 + 重叠
+│       │   ├── embedding.py  # fastembed 本地向量化
+│       │   ├── vector_store.py  # ChromaDB 封装
+│       │   └── document_service.py  # 解析入库流水线
 │       └── api/
 │           ├── deps.py       # 鉴权依赖
-│           └── v1/           # 路由：auth / knowledge_bases
+│           └── v1/           # 路由：auth / knowledge_bases / documents
 ├── frontend/                 # Vue3 前端（待建）
+├── samples/                  # 本地测试素材（不提交）
 ├── docs/
 │   ├── ROADMAP.md            # 分阶段开发计划
 │   └── RESUME-NOTES.md       # 简历写法与面试追问
@@ -129,7 +143,7 @@ documind/
 
 ## 开发路线图
 
-详见 [docs/ROADMAP.md](docs/ROADMAP.md)。M1 已完成，接下来：文档解析入库 → 检索问答 → 前端 → 工程化上线。
+详见 [docs/ROADMAP.md](docs/ROADMAP.md)。M1、M2 已完成，接下来：混合检索与问答 → 前端 → 工程化上线。
 
 ## License
 
