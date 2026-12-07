@@ -4,7 +4,7 @@
 
 **技术栈**：`FastAPI` · `Vue 3` · `SQLite/PostgreSQL` · `ChromaDB` · `BM25` · `RAG`
 
-**当前进度**：M1、M2 已完成 · 文档上传 → 解析切分 → 向量入库全链路可用，正在做 M3（混合检索与问答）
+**当前进度**：M1、M2、M3 已完成 · 上传文档 → 解析切分 → 混合检索 → 带引用的流式问答全链路可用，正在做 M4（前端）
 
 ---
 
@@ -20,10 +20,10 @@
 | 知识库管理 | 多库隔离、增删改查、文档计数 | ✅ |
 | 文档解析 | 支持 PDF / DOCX / Markdown / TXT，保留页码与段落位置 | ✅ |
 | 智能切分 | 按语义边界分块 + 重叠窗口，避免上下文被切断 | ✅ |
-| 混合检索 | 向量检索（语义）+ BM25（关键词）双路召回，RRF 融合排序 | 待开发 |
-| 重排序 | 对 Top-N 召回结果做精排，取 Top-K 送进大模型 | 待开发 |
-| 引用溯源 | 回答中每个论断标注 `[1]` `[2]`，前端可点击跳回原文片段 | 待开发 |
-| 流式输出 | SSE 逐字返回，首字延迟控制在 1 秒内 | 待开发 |
+| 混合检索 | 向量检索（语义）+ BM25（关键词）双路召回，RRF 融合排序 | ✅ |
+| 重排序 | 对 Top-N 召回结果做精排，取 Top-K 送进大模型；支持 none / lexical / llm 三种策略 | ✅ |
+| 引用溯源 | 回答中每个论断标注 `[1]` `[2]`，响应体返回结构化 sources | ✅ |
+| 流式输出 | SSE 逐段返回，先推引用列表再推正文增量 | ✅ |
 | 效果评测 | 内置评测脚本，输出 Hit Rate、MRR，量化检索质量 | 待开发 |
 
 ## 已实现接口
@@ -44,6 +44,9 @@
 | GET | `/api/v1/knowledge-bases/{id}/documents/{doc_id}` | 详情与处理状态 |
 | POST | `/api/v1/knowledge-bases/{id}/documents/{doc_id}/reprocess` | 重建索引 |
 | DELETE | `/api/v1/knowledge-bases/{id}/documents/{doc_id}` | 删除文档 |
+| POST | `/api/v1/knowledge-bases/{id}/chat` | 知识库问答，一次性返回答案 + 引用 |
+| POST | `/api/v1/knowledge-bases/{id}/chat/stream` | 知识库问答，SSE 流式（sources → delta → done） |
+| POST | `/api/v1/knowledge-bases/{id}/reindex` | 手动失效 BM25 索引，下次查询自动重建 |
 
 ## 架构
 
@@ -129,10 +132,15 @@ documind/
 │       │   ├── chunker.py    # 语义切分 + 重叠
 │       │   ├── embedding.py  # fastembed 本地向量化
 │       │   ├── vector_store.py  # ChromaDB 封装
+│       │   ├── bm25_index.py # jieba 分词 + BM25 倒排（进程内缓存）
+│       │   ├── retrieval.py  # 双路召回 + RRF 融合
+│       │   ├── rerank.py     # 重排：none / lexical / llm
+│       │   ├── llm.py        # OpenAI 兼容客户端（流式 + 非流式）
+│       │   ├── chat_service.py  # 问答编排：检索 → Prompt → 生成 → 引用
 │       │   └── document_service.py  # 解析入库流水线
 │       └── api/
 │           ├── deps.py       # 鉴权依赖
-│           └── v1/           # 路由：auth / knowledge_bases / documents
+│           └── v1/           # 路由：auth / knowledge_bases / documents / chat
 ├── frontend/                 # Vue3 前端（待建）
 ├── samples/                  # 本地测试素材（不提交）
 ├── docs/
@@ -143,7 +151,7 @@ documind/
 
 ## 开发路线图
 
-详见 [docs/ROADMAP.md](docs/ROADMAP.md)。M1、M2 已完成，接下来：混合检索与问答 → 前端 → 工程化上线。
+详见 [docs/ROADMAP.md](docs/ROADMAP.md)。M1、M2、M3 已完成，接下来：Vue3 前端 → 评测与容器化上线。
 
 ## License
 

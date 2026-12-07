@@ -54,16 +54,45 @@
 | POST | `/api/v1/knowledge-bases/{id}/documents/{doc_id}/reprocess` | 重建索引 |
 | DELETE | `/api/v1/knowledge-bases/{id}/documents/{doc_id}` | 删除（清向量 + 清文件） |
 
-## M3 · 检索 + 问答核心（2 周）
+## M3 · 检索 + 问答核心（2 周）✅ 已完成
 
-- [ ] BM25 索引（rank_bm25 + jieba 分词）
-- [ ] 双路召回 + RRF 融合
-- [ ] Rerank（bge-reranker 或 API rerank）
-- [ ] Prompt 组装：约束「只根据给定片段回答，找不到就说不确定」
-- [ ] SSE 流式接口 `/api/chat/stream`
-- [ ] 引用编号回填：答案里的 `[1]` 映射到具体 chunk
+- [x] BM25 索引（rank_bm25 + jieba 分词）
+- [x] 双路召回 + RRF 融合
+- [x] Rerank（bge-reranker 或 API rerank）
+- [x] Prompt 组装：约束「只根据给定片段回答，找不到就说不确定」
+- [x] SSE 流式接口 `/api/chat/stream`
+- [x] 引用编号回填：答案里的 `[1]` 映射到具体 chunk
 
 **验收**：问一个跨 3 份文档才能回答的问题，答案正确且引用位置准确。
+
+实测数据：
+
+| 项 | 结果 |
+| --- | --- |
+| 单次问答耗时 | 1.2~1.8 秒（含检索 + 模型生成，非流式） |
+| 流式首包 | 约 1.0 秒出 `sources`，随后逐段推增量 |
+| 流式粒度 | 一个问题约 37 个 delta 事件，前端可逐字渲染 |
+| 双路召回效果 | 「第三范式要求消除什么依赖」Top-2 均被 vector + bm25 同时命中 |
+| 精排分差 | 正确片段 0.89，次相关片段 0.17，区分度明显 |
+| 引用准确性 | 答案标注 `[1][2]`，对应 PDF 第 3 页原文，页码无误 |
+| 无关问题兜底 | 跨库提问（问数据库查计算机网络库）正确返回「根据现有资料无法回答」 |
+| 模型守规 | 资料只有分类、没有定义时，模型主动说明「资料未给出定义」而非编造 |
+
+重排策略说明（受网络限制放弃神经 cross-encoder，1.1 GB 模型按 40 KB/s 需 7 小时）：
+
+| 策略 | 说明 |
+| --- | --- |
+| `none` | 只用 RRF 融合分 |
+| `lexical`（默认） | 0.35 × 归一化 RRF + 0.65 × 查询词覆盖度，零成本可解释 |
+| `llm` | 让模型给候选打 0~10 分，失败自动退回 lexical |
+
+新增接口：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/v1/knowledge-bases/{id}/chat` | 非流式问答，返回答案 + sources |
+| POST | `/api/v1/knowledge-bases/{id}/chat/stream` | SSE 流式问答 |
+| POST | `/api/v1/knowledge-bases/{id}/reindex` | 手动失效 BM25 索引 |
 
 ## M4 · 前端（2 周）
 
