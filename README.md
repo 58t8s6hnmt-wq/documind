@@ -4,6 +4,8 @@
 
 **技术栈**：`FastAPI` · `Vue 3` · `SQLite/PostgreSQL` · `ChromaDB` · `BM25` · `RAG`
 
+**当前进度**：M1 已完成 · 数据库与认证可用，正在做 M2（文档解析入库）
+
 ---
 
 ## 它解决什么问题
@@ -12,22 +14,38 @@
 
 ## 核心功能
 
-| 能力 | 说明 |
-| --- | --- |
-| 文档解析 | 支持 PDF / DOCX / Markdown / TXT，保留页码与段落位置 |
-| 智能切分 | 按语义边界分块 + 重叠窗口，避免上下文被切断 |
-| 混合检索 | 向量检索（语义）+ BM25（关键词）双路召回，RRF 融合排序 |
-| 重排序 | 对 Top-N 召回结果做精排，取 Top-K 送进大模型 |
-| 引用溯源 | 回答中每个论断标注 `[1]` `[2]`，前端可点击跳回原文片段 |
-| 流式输出 | SSE 逐字返回，首字延迟控制在 1 秒内 |
-| 多库隔离 | 每个知识库独立索引，不同课程 / 项目互不串味 |
-| 效果评测 | 内置评测脚本，输出 Hit Rate、MRR，量化检索质量 |
+| 能力 | 说明 | 状态 |
+| --- | --- | --- |
+| 账号体系 | 注册 / 登录 / JWT 鉴权 | ✅ |
+| 知识库管理 | 多库隔离、增删改查、文档计数 | ✅ |
+| 文档解析 | 支持 PDF / DOCX / Markdown / TXT，保留页码与段落位置 | 待开发 |
+| 智能切分 | 按语义边界分块 + 重叠窗口，避免上下文被切断 | 待开发 |
+| 混合检索 | 向量检索（语义）+ BM25（关键词）双路召回，RRF 融合排序 | 待开发 |
+| 重排序 | 对 Top-N 召回结果做精排，取 Top-K 送进大模型 | 待开发 |
+| 引用溯源 | 回答中每个论断标注 `[1]` `[2]`，前端可点击跳回原文片段 | 待开发 |
+| 流式输出 | SSE 逐字返回，首字延迟控制在 1 秒内 | 待开发 |
+| 效果评测 | 内置评测脚本，输出 Hit Rate、MRR，量化检索质量 | 待开发 |
+
+## 已实现接口
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/health` | 健康检查 |
+| POST | `/api/v1/auth/register` | 注册（用户名 / 邮箱唯一） |
+| POST | `/api/v1/auth/login` | 登录，返回 JWT（表单提交） |
+| GET | `/api/v1/auth/me` | 当前用户 |
+| POST | `/api/v1/knowledge-bases` | 创建知识库 |
+| GET | `/api/v1/knowledge-bases` | 分页列表（含文档数） |
+| GET | `/api/v1/knowledge-bases/{id}` | 详情 |
+| PATCH | `/api/v1/knowledge-bases/{id}` | 更新 |
+| DELETE | `/api/v1/knowledge-bases/{id}` | 删除（级联清理文档） |
 
 ## 架构
 
 ```mermaid
 flowchart LR
     U[浏览器 Vue3] -->|HTTP / SSE| A[FastAPI]
+    A --> DB[(SQLite / PostgreSQL)]
     A --> P[文档解析器<br/>PDF / DOCX / MD]
     P --> C[分块器<br/>语义切分 + 重叠]
     C --> E[Embedding]
@@ -46,7 +64,7 @@ flowchart LR
 | 层 | 选型 |
 | --- | --- |
 | 前端 | Vue 3 + Vite + Pinia + Element Plus |
-| 后端 | FastAPI + SQLAlchemy 2.0 + Pydantic v2 |
+| 后端 | FastAPI + SQLAlchemy 2.0（异步）+ Pydantic v2 |
 | 数据库 | SQLite（开发） / PostgreSQL（生产） |
 | 向量检索 | ChromaDB（开发） / pgvector（生产） |
 | 关键词检索 | rank_bm25 |
@@ -58,7 +76,7 @@ flowchart LR
 
 ```bash
 # 1. 克隆
-# git clone <你的仓库地址> && cd documind
+git clone <你的仓库地址> && cd documind
 
 # 2. 虚拟环境
 python -m venv .venv
@@ -78,7 +96,11 @@ cd backend
 uvicorn app.main:app --reload --port 8000
 ```
 
-打开 <http://127.0.0.1:8000/docs> 查看接口文档。
+Windows 下也可以直接运行根目录的 `start-backend.ps1`。
+
+启动后访问 <http://127.0.0.1:8000/docs>，点右上角 **Authorize** 填入账号密码即可调试需要登录的接口。
+
+> 首次启动会自动建表（`create_all`）。开发阶段够用，进入生产再引入 Alembic 做迁移。
 
 ## 项目结构
 
@@ -86,13 +108,18 @@ uvicorn app.main:app --reload --port 8000
 documind/
 ├── backend/
 │   └── app/
-│       ├── main.py           # 应用入口
+│       ├── main.py           # 应用入口 + 建表
 │       ├── core/
-│       │   └── config.py     # 全局配置
-│       ├── api/              # 路由层（待建）
-│       ├── services/         # 业务逻辑：解析 / 切分 / 检索 / 生成
-│       ├── models/           # ORM 模型
-│       └── schemas/          # 请求响应模型
+│       │   ├── config.py     # 全局配置
+│       │   └── security.py   # bcrypt 哈希 + JWT
+│       ├── db/
+│       │   ├── base.py       # ORM 基类
+│       │   └── session.py    # 引擎与会话
+│       ├── models/           # User / KnowledgeBase / Document
+│       ├── schemas/          # 请求响应模型
+│       └── api/
+│           ├── deps.py       # 鉴权依赖
+│           └── v1/           # 路由：auth / knowledge_bases
 ├── frontend/                 # Vue3 前端（待建）
 ├── docs/
 │   ├── ROADMAP.md            # 分阶段开发计划
@@ -102,7 +129,7 @@ documind/
 
 ## 开发路线图
 
-详见 [docs/ROADMAP.md](docs/ROADMAP.md)。五个里程碑：骨架 → 解析入库 → 检索问答 → 前端 → 工程化上线。
+详见 [docs/ROADMAP.md](docs/ROADMAP.md)。M1 已完成，接下来：文档解析入库 → 检索问答 → 前端 → 工程化上线。
 
 ## License
 
