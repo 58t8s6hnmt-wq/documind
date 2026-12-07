@@ -1,0 +1,31 @@
+[
+  {"id": 1, "kb_id": 3, "topic": "计算机网络", "question": "OSI 参考模型分为哪几层？", "keywords": ["物理层", "应用层"]},
+  {"id": 2, "kb_id": 3, "topic": "计算机网络", "question": "IPv4 地址长度是多少位？", "keywords": ["32 位"]},
+  {"id": 3, "kb_id": 3, "topic": "计算机网络", "question": "ARP 协议的作用是什么？", "keywords": ["IP 地址", "MAC 地址"]},
+  {"id": 4, "kb_id": 3, "topic": "计算机网络", "question": "ping 命令基于哪个协议实现？", "keywords": ["ICMP"]},
+  {"id": 5, "kb_id": 3, "topic": "计算机网络", "question": "局域网、城域网、广域网是按什么划分的？", "keywords": ["覆盖范围"]},
+
+  {"id": 6, "kb_id": 3, "topic": "数据库", "question": "数据库系统由哪些部分组成？", "keywords": ["DBMS", "应用程序"]},
+  {"id": 7, "kb_id": 3, "topic": "数据库", "question": "第二范式要求消除什么依赖？", "keywords": ["部分依赖"]},
+  {"id": 8, "kb_id": 3, "topic": "数据库", "question": "BCNF 要求消除什么？", "keywords": ["主属性", "传递依赖"]},
+  {"id": 9, "kb_id": 3, "topic": "数据库", "question": "关系代数里选择运算是对行还是列筛选？", "keywords": ["选择", "行筛选"]},
+  {"id": 10, "kb_id": 3, "topic": "数据库", "question": "SQL 语言分为哪三类？", "keywords": ["DDL", "DML", "DCL"]},
+
+  {"id": 11, "kb_id": 3, "topic": "操作系统", "question": "进程和线程哪个是 CPU 调度的基本单位？", "keywords": ["线程", "调度"]},
+  {"id": 12, "kb_id": 3, "topic": "操作系统", "question": "死锁产生的四个必要条件是什么？", "keywords": ["互斥", "循环等待"]},
+  {"id": 13, "kb_id": 3, "topic": "操作系统", "question": "哪种页面置换算法会出现 Belady 异常？", "keywords": ["FIFO", "Belady"]},
+  {"id": 14, "kb_id": 3, "topic": "操作系统", "question": "银行家算法用来做什么？", "keywords": ["银行家", "不安全状态"]},
+  {"id": 15, "kb_id": 3, "topic": "操作系统", "question": "inode 中是否保存文件名？", "keywords": ["inode", "目录项"]},
+
+  {"id": 16, "kb_id": 3, "topic": "软件工程", "question": "瀑布模型适合什么样的项目？", "keywords": ["瀑布", "需求稳定"]},
+  {"id": 17, "kb_id": 3, "topic": "软件工程", "question": "螺旋模型在每轮迭代中强调什么？", "keywords": ["螺旋", "风险分析"]},
+  {"id": 18, "kb_id": 3, "topic": "软件工程", "question": "黑盒测试常用哪些方法？", "keywords": ["等价类", "边界值"]},
+  {"id": 19, "kb_id": 3, "topic": "软件工程", "question": "单元测试主要关注什么覆盖？", "keywords": ["单元测试", "分支覆盖"]},
+
+  {"id": 20, "kb_id": 3, "topic": "HTTP", "question": "哪些 HTTP 方法是幂等的？", "keywords": ["PUT", "幂等"]},
+  {"id": 21, "kb_id": 3, "topic": "HTTP", "question": "401 和 403 状态码有什么区别？", "keywords": ["401", "403", "权限"]},
+  {"id": 22, "kb_id": 3, "topic": "HTTP", "question": "JWT 由哪三部分组成？", "keywords": ["头部", "载荷", "签名"]},
+  {"id": 23, "kb_id": 3, "topic": "HTTP", "question": "CORS 预检请求用的是哪个方法？", "keywords": ["OPTIONS", "预检"]},
+  {"id": 24, "kb_id": 3, "topic": "HTTP", "question": "SSE 适合什么通信场景？", "keywords": ["SSE", "单向"]},
+  {"id": 25, "kb_id": 3, "topic": "HTTP", "question": "浏览器同源策略中的“同源”指什么一致？", "keywords": ["协议", "域名", "端口"]}
+]
