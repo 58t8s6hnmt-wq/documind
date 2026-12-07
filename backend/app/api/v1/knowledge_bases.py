@@ -1,5 +1,7 @@
 """知识库增删改查。所有接口都限定在当前用户自己的数据范围内。"""
 
+import asyncio
+
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import delete, func, select
 
@@ -12,6 +14,7 @@ from app.schemas.knowledge_base import (
     KnowledgeBaseRead,
     KnowledgeBaseUpdate,
 )
+from app.services import vector_store
 
 router = APIRouter(prefix="/knowledge-bases", tags=["知识库"])
 
@@ -132,4 +135,6 @@ async def delete_knowledge_base(
     await db.execute(delete(Document).where(Document.kb_id == kb.id))
     await db.delete(kb)
     await db.commit()
+    # 向量库整个 collection 一起删掉，否则索引会一直残留占空间
+    await asyncio.to_thread(vector_store.drop_collection, kb.id)
     return Message(detail="知识库已删除")

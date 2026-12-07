@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     # Embedding
     EMBEDDING_PROVIDER: str = "fastembed"  # fastembed | openai
     EMBEDDING_MODEL: str = "BAAI/bge-small-zh-v1.5"
+    EMBEDDING_BATCH_SIZE: int = 32
+
+    # 文件存储与上传限制
+    UPLOAD_DIR: str = "./storage"
+    MAX_UPLOAD_MB: int = 20
+    # 向量库落盘位置
+    CHROMA_DIR: str = "./chroma_data"
 
     # 检索参数
     CHUNK_SIZE: int = 500
