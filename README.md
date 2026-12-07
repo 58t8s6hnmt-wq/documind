@@ -4,7 +4,7 @@
 
 **技术栈**：`FastAPI` · `Vue 3` · `SQLite/PostgreSQL` · `ChromaDB` · `BM25` · `RAG`
 
-**当前进度**：M1~M4 已完成 · 从浏览器完成上传文档 → 提问 → 看引用全流程，正在做 M5（评测与容器化）
+**当前进度**：M1~M4 完成、M5 的评测部分完成 · 后端 / 前端 / 量化指标齐了，剩下容器化与部署（本机无 Docker）
 
 ---
 
@@ -25,7 +25,7 @@
 | 引用溯源 | 回答中每个论断标注 `[1]` `[2]`，响应体返回结构化 sources | ✅ |
 | 流式输出 | SSE 逐段返回，先推引用列表再推正文增量 | ✅ |
 | 可视化界面 | Vue3 工作台：知识库侧栏、拖拽上传、流式对话、引用展开、耗时显示 | ✅ |
-| 效果评测 | 内置评测脚本，输出 Hit Rate、MRR，量化检索质量 | 待开发 |
+| 效果评测 | 内置评测脚本，输出 Hit Rate、MRR，量化检索质量 | ✅ |
 
 ## 已实现接口
 
@@ -48,6 +48,27 @@
 | POST | `/api/v1/knowledge-bases/{id}/chat` | 知识库问答，一次性返回答案 + 引用 |
 | POST | `/api/v1/knowledge-bases/{id}/chat/stream` | 知识库问答，SSE 流式（sources → delta → done） |
 | POST | `/api/v1/knowledge-bases/{id}/reindex` | 手动失效 BM25 索引，下次查询自动重建 |
+
+## 检索效果评测
+
+光说「混合检索更准」没用，得拿数字说话。同一套 25 条问答对（覆盖计算机网络、数据库、操作系统、软件工程、HTTP 五类语料），对比两种策略：
+
+| 策略 | Hit@1 | Hit@3 | Hit@5 | MRR | 平均检索耗时 |
+| --- | --- | --- | --- | --- | --- |
+| 纯向量（ChromaDB） | 76.0% | 96.0% | 96.0% | 0.847 | 30 ms |
+| 混合检索（向量 + BM25 + 重排） | **100%** | **100%** | **100%** | **1.000** | 78 ms |
+
+纯向量唯一漏掉的是「JWT 由哪三部分组成」——语义上和「认证 / 令牌」更近的片段排在了前面，而 BM25 直接命中了 `头部 / 载荷 / 签名` 这些专有名词。代价是每次检索多花约 48 ms，相比一次模型调用（1 秒以上）可以忽略。
+
+复现方式：
+
+```bash
+cd backend
+python scripts/prepare_eval_corpus.py   # 建库并上传 docs/eval/corpus 下的语料
+python scripts/evaluate.py              # 输出 Hit@k / MRR，并写 docs/eval/report.md
+```
+
+> 语料只有 12 个块，指标偏乐观；这份数据真正能说明的是**同一套题目下两种策略的差距**，而不是绝对水平。详细说明见 [docs/eval/report.md](docs/eval/report.md)。
 
 ## 架构
 
@@ -128,6 +149,9 @@ npm run dev
 ```
 documind/
 ├── backend/
+│   ├── scripts/
+│   │   ├── evaluate.py           # Hit@k / MRR 评测
+│   │   └── prepare_eval_corpus.py # 准备评测语料
 │   └── app/
 │       ├── main.py           # 应用入口 + 建表
 │       ├── core/
@@ -160,16 +184,17 @@ documind/
 │   │   ├── stores/auth.js    # Pinia 登录态
 │   │   └── router/
 │   └── vite.config.js        # /api 代理到后端
-├── samples/                  # 本地测试素材（不提交）
 ├── docs/
+│   ├── eval/                 # 评测集、语料、报告
 │   ├── ROADMAP.md            # 分阶段开发计划
 │   └── RESUME-NOTES.md       # 简历写法与面试追问
+├── samples/                  # 本地测试素材（不提交）
 └── requirements.txt
 ```
 
 ## 开发路线图
 
-详见 [docs/ROADMAP.md](docs/ROADMAP.md)。M1~M4 已完成，接下来：评测指标 → Docker 一键起 → 部署上线。
+详见 [docs/ROADMAP.md](docs/ROADMAP.md)。M1~M4 完成、M5 的评测部分完成，剩下 Docker 一键起与部署。
 
 ## License
 
