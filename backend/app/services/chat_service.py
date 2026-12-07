@@ -27,11 +27,23 @@ NO_ANSWER = "根据现有资料无法回答这个问题。"
 
 
 def build_context(hits: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]]]:
-    """把检索结果拼成带编号的资料块，同时产出结构化的 sources。"""
+    """把检索结果拼成带编号的资料块，同时产出结构化的 sources。
+
+    同一段文本可能被多个文档各自收录（重复上传、多版本并存），
+    直接拼进去会让模型看到两遍相同内容、编号也被浪费，
+    所以按正文去重后再编号，保证 [1] [2] 每条都是不同的段落。
+    """
     blocks: list[str] = []
     sources: list[dict[str, Any]] = []
+    seen: set[str] = set()
 
-    for index, hit in enumerate(hits, start=1):
+    for hit in hits:
+        text = hit["text"].strip()
+        if text in seen:
+            continue
+        seen.add(text)
+
+        index = len(sources) + 1
         page = hit.get("page")
         location = f"第 {page} 页" if page else "无页码"
         blocks.append(f"[{index}] 来源：{hit.get('filename', '未知')}（{location}）\n{hit['text']}")
