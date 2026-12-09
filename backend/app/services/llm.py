@@ -30,6 +30,21 @@ def _endpoint() -> str:
     return f"{settings.LLM_BASE_URL.rstrip('/')}/chat/completions"
 
 
+def _friendly_error(status: int, body: str) -> str:
+    """把上游 HTTP 状态翻译成用户能看懂、能自己处理的一句话。"""
+    if status == 401:
+        return "模型鉴权失败：API Key 无效或已失效，请检查 .env 里的 LLM_API_KEY"
+    if status == 402:
+        return "模型账户余额不足：请到 DeepSeek 开放平台充值后重试"
+    if status == 403:
+        return "模型接口拒绝访问：请确认 API Key 有该模型的调用权限"
+    if status == 429:
+        return "模型接口触发限流（429）：请求太频繁，请稍后再试"
+    if status >= 500:
+        return f"模型服务端异常（{status}）：稍后重试，或检查 LLM_BASE_URL 是否正确"
+    return f"模型接口返回 {status}：{body[:200]}"
+
+
 async def complete(
     messages: list[dict[str, str]],
     temperature: float | None = None,
@@ -44,11 +59,16 @@ async def complete(
         "stream": False,
     }
 
-    async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT) as client:
-        response = await client.post(_endpoint(), headers=_headers(), json=payload)
+    try:
+        async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT) as client:
+            response = await client.post(_endpoint(), headers=_headers(), json=payload)
+    except httpx.TimeoutException as exc:
+        raise LLMError("模型接口响应超时：请检查网络，或调大 .env 里的 LLM_TIMEOUT") from exc
+    except httpx.HTTPError as exc:
+        raise LLMError(f"模型接口连接失败：{exc}") from exc
 
     if response.status_code != 200:
-        raise LLMError(f"模型接口返回 {response.status_code}：{response.text[:200]}")
+        raise LLMError(_friendly_error(response.status_code, response.text))
 
     data = response.json()
     return data["choices"][0]["message"]["content"]
@@ -67,30 +87,38 @@ async def stream_chat(
         "stream": True,
     }
 
-    async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT) as client:
-        async with client.stream(
-            "POST", _endpoint(), headers=_headers(), json=payload
-        ) as response:
-            if response.status_code != 200:
-                body = await response.aread()
-                raise LLMError(
-                    f"模型接口返回 {response.status_code}：{body[:200].decode('utf-8', 'ignore')}"
-                )
+    try:
+        async with httpx.AsyncClient(timeout=settings.LLM_TIMEOUT) as client:
+            async with client.stream(
+                "POST", _endpoint(), headers=_headers(), json=payload
+            ) as response:
+                if response.status_code != 200:
+                    body = await response.aread()
+                    raise LLMError(
+                        _friendly_error(
+                            response.status_code,
+                            body[:200].decode("utf-8", "ignore"),
+                        )
+                    )
 
-            async for line in response.aiter_lines():
-                if not line or not line.startswith("data:"):
-                    continue
-                data = line[5:].strip()
-                if data == "[DONE]":
-                    break
-                try:
-                    chunk = json.loads(data)
-                except json.JSONDecodeError:
-                    continue
-                choices = chunk.get("choices") or []
-                if not choices:
-                    continue
-                delta = choices[0].get("delta") or {}
-                content = delta.get("content")
-                if content:
-                    yield content
+                async for line in response.aiter_lines():
+                    if not line or not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        break
+                    try:
+                        chunk = json.loads(data)
+                    except json.JSONDecodeError:
+                        continue
+                    choices = chunk.get("choices") or []
+                    if not choices:
+                        continue
+                    delta = choices[0].get("delta") or {}
+                    content = delta.get("content")
+                    if content:
+                        yield content
+    except httpx.TimeoutException as exc:
+        raise LLMError("模型接口响应超时：请检查网络，或调大 .env 里的 LLM_TIMEOUT") from exc
+    except httpx.HTTPError as exc:
+        raise LLMError(f"模型接口连接失败：{exc}") from exc
