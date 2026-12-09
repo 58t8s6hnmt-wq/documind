@@ -119,7 +119,7 @@ async def stream_answer(
             yield {"type": "delta", "content": token}
     except llm.LLMError as exc:
         logger.error("生成失败：%s", exc)
-        yield {"type": "error", "message": "模型调用失败，请检查 .env 里的 LLM 配置"}
+        yield {"type": "error", "message": str(exc)}
     yield {"type": "done"}
 
 
